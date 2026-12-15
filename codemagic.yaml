@@ -35,7 +35,7 @@ workflows:
           set -e
           cd /tmp/astro_clean
           python3 - << 'EOF'
-          import os, re
+          import os
 
           for p in ["android/settings.gradle.kts", "android/settings.gradle"]:
               if os.path.exists(p):
@@ -54,8 +54,6 @@ workflows:
           for p in ["android/app/build.gradle.kts", "android/app/build.gradle"]:
               if os.path.exists(p):
                   txt = open(p).read()
-                  txt = re.sub(r"minSdkVersion\s+[^\s\n]+", "minSdkVersion 23", txt)
-                  txt = re.sub(r"minSdk\s*=\s*[^\s\n]+", "minSdk = 23", txt)
                   if "google-services" not in txt:
                       if p.endswith(".kts") and "plugins {" in txt:
                           txt = txt.replace("plugins {", 'plugins {\n    id("com.google.gms.google-services")', 1)
