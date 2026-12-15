@@ -16,7 +16,7 @@ workflows:
           flutter pub add firebase_core firebase_auth google_sign_in cloud_firestore firebase_database shared_preferences audioplayers
       - name: Configure Gradle for Firebase & MinSDK
         script: |
-          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/g' android/app/build.gradle.kts || sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/g' android/app/build.gradle
+          python3 -c 'import os, re; [open(p, "w").write(open(p).read().replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\") version \"4.4.2\" apply false", 1)) for p in ["android/settings.gradle.kts", "android/settings.gradle"] if os.path.exists(p) and "google-services" not in open(p).read()]; [open(p, "w").write(open(p).read().replace("dependencies {", "dependencies {\n        classpath(\"com.google.gms:google-services:4.4.2\")", 1)) for p in ["android/build.gradle.kts", "android/build.gradle"] if os.path.exists(p) and "google-services" not in open(p).read() and "dependencies {" in open(p).read()]; [open(p, "w").write((re.sub(r"minSdkVersion\s+[^\s\n]+", "minSdkVersion 23", re.sub(r"minSdk\s*=\s*[^\s\n]+", "minSdk = 23", open(p).read())).replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\")", 1) if p.endswith(".kts") else re.sub(r"minSdkVersion\s+[^\s\n]+", "minSdkVersion 23", re.sub(r"minSdk\s*=\s*[^\s\n]+", "minSdk = 23", open(p).read())) + "\napply plugin: \"com.google.gms.google-services\"\n")) for p in ["android/app/build.gradle.kts", "android/app/build.gradle"] if os.path.exists(p) and "google-services" not in open(p).read()]'
       - name: Build Release AAB and APK
         script: |
           flutter build appbundle --release
