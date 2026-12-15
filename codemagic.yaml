@@ -17,7 +17,7 @@ workflows:
           flutter create --org "$ORG_NAME" --project-name "$PROJ_NAME" --platforms android /tmp/astro_clean
           rm -rf /tmp/astro_clean/lib
           cp -r lib /tmp/astro_clean/lib
-          cp pubspec.yaml /tmp/astro_clean/pubspec.yaml
+          [ -f pubspec.yaml ] && cp pubspec.yaml /tmp/astro_clean/pubspec.yaml || true
           mkdir -p /tmp/astro_clean/assets
           [ -d assets ] && cp -r assets/. /tmp/astro_clean/assets/ || true
           mkdir -p /tmp/astro_clean/android/app
