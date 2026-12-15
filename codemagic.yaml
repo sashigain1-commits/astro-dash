@@ -6,12 +6,17 @@ workflows:
       flutter: stable
       java: 17
     scripts:
-      - name: Create Flutter Android Shell & Copy Files
+      - name: Create Clean Flutter Project & Copy App Files
         script: |
-          rm -rf android
-          flutter create --org com.sng --project-name astrodash --platforms android .
-          mkdir -p android/app
-          cp google-services.json android/app/google-services.json
+          flutter create --org com.sng --project-name astrodash --platforms android /tmp/fresh_astro
+          rm -rf /tmp/fresh_astro/lib
+          cp -r lib /tmp/fresh_astro/lib
+          cp pubspec.yaml /tmp/fresh_astro/pubspec.yaml
+          [ -d assets ] && cp -r assets /tmp/fresh_astro/assets || true
+          mkdir -p /tmp/fresh_astro/android/app
+          cp google-services.json /tmp/fresh_astro/android/app/google-services.json
+          rm -rf *
+          cp -r /tmp/fresh_astro/* .
       - name: Add Firebase & Game Dependencies
         script: |
           flutter pub add firebase_core firebase_auth google_sign_in cloud_firestore firebase_database shared_preferences audioplayers
@@ -25,4 +30,3 @@ workflows:
     artifacts:
       - build/app/outputs/bundle/release/*.aab
       - build/app/outputs/flutter-apk/*.apk
-      
