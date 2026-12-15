@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "10405270921",
+    "project_id": "astro-dash-d6236",
+    "storage_bucket": "astro-dash-d6236.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:10405270921:android:d12fc1d0c00f6625a33d58",
+        "android_client_info": {
+          "package_name": "com.sng.astrodash"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBIj0HKhrNlMdA8LMoJqrk625K1jh_DpRY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
