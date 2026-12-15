@@ -8,6 +8,7 @@ workflows:
     scripts:
       - name: Create Flutter Android Shell & Copy Files
         script: |
+          rm -rf android
           flutter create --org com.sng --project-name astrodash --platforms android .
           mkdir -p android/app
           cp google-services.json android/app/google-services.json
