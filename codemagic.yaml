@@ -6,27 +6,72 @@ workflows:
       flutter: stable
       java: 17
     scripts:
-      - name: Create Clean Flutter Project & Copy App Files
+      - name: Prepare Clean Isolated Flutter Project
         script: |
-          flutter create --org com.sng --project-name astrodash --platforms android /tmp/fresh_astro
-          rm -rf /tmp/fresh_astro/lib
-          cp -r lib /tmp/fresh_astro/lib
-          cp pubspec.yaml /tmp/fresh_astro/pubspec.yaml
-          [ -d assets ] && cp -r assets /tmp/fresh_astro/assets || true
-          mkdir -p /tmp/fresh_astro/android/app
-          cp google-services.json /tmp/fresh_astro/android/app/google-services.json
-          rm -rf *
-          cp -r /tmp/fresh_astro/* .
-      - name: Add Firebase & Game Dependencies
+          set -e
+          rm -rf /tmp/astro_clean
+          PKG_NAME=$(python3 -c 'import json; d=json.load(open("google-services.json")); print(d["client"][0]["client_info"]["android_client_info"]["package_name"])')
+          ORG_NAME=$(echo "$PKG_NAME" | rev | cut -d'.' -f2- | rev)
+          PROJ_NAME=$(echo "$PKG_NAME" | rev | cut -d'.' -f1 | rev | tr '-' '_')
+          echo "Detected Package: $PKG_NAME | Org: $ORG_NAME | Project: $PROJ_NAME"
+          flutter create --org "$ORG_NAME" --project-name "$PROJ_NAME" --platforms android /tmp/astro_clean
+          rm -rf /tmp/astro_clean/lib
+          cp -r lib /tmp/astro_clean/lib
+          cp pubspec.yaml /tmp/astro_clean/pubspec.yaml
+          mkdir -p /tmp/astro_clean/assets
+          [ -d assets ] && cp -r assets/. /tmp/astro_clean/assets/ || true
+          mkdir -p /tmp/astro_clean/android/app
+          cp google-services.json /tmp/astro_clean/android/app/google-services.json
+
+      - name: Install Dependencies
         script: |
+          set -e
+          cd /tmp/astro_clean
           flutter pub add firebase_core firebase_auth google_sign_in cloud_firestore firebase_database shared_preferences audioplayers
-      - name: Configure Gradle for Firebase & MinSDK
+          flutter pub get
+
+      - name: Configure Gradle & Firebase
         script: |
-          python3 -c 'import os, re; [open(p, "w").write(open(p).read().replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\") version \"4.4.2\" apply false", 1)) for p in ["android/settings.gradle.kts", "android/settings.gradle"] if os.path.exists(p) and "google-services" not in open(p).read()]; [open(p, "w").write(open(p).read().replace("dependencies {", "dependencies {\n        classpath(\"com.google.gms:google-services:4.4.2\")", 1)) for p in ["android/build.gradle.kts", "android/build.gradle"] if os.path.exists(p) and "google-services" not in open(p).read() and "dependencies {" in open(p).read()]; [open(p, "w").write((re.sub(r"minSdkVersion\s+[^\s\n]+", "minSdkVersion 23", re.sub(r"minSdk\s*=\s*[^\s\n]+", "minSdk = 23", open(p).read())).replace("plugins {", "plugins {\n    id(\"com.google.gms.google-services\")", 1) if p.endswith(".kts") else re.sub(r"minSdkVersion\s+[^\s\n]+", "minSdkVersion 23", re.sub(r"minSdk\s*=\s*[^\s\n]+", "minSdk = 23", open(p).read())) + "\napply plugin: \"com.google.gms.google-services\"\n")) for p in ["android/app/build.gradle.kts", "android/app/build.gradle"] if os.path.exists(p) and "google-services" not in open(p).read()]'
+          set -e
+          cd /tmp/astro_clean
+          python3 - << 'EOF'
+          import os, re
+
+          for p in ["android/settings.gradle.kts", "android/settings.gradle"]:
+              if os.path.exists(p):
+                  txt = open(p).read()
+                  if "google-services" not in txt and "plugins {" in txt:
+                      txt = txt.replace("plugins {", 'plugins {\n    id("com.google.gms.google-services") version "4.4.2" apply false', 1)
+                      open(p, "w").write(txt)
+
+          for p in ["android/build.gradle.kts", "android/build.gradle"]:
+              if os.path.exists(p):
+                  txt = open(p).read()
+                  if "google-services" not in txt and "dependencies {" in txt:
+                      txt = txt.replace("dependencies {", 'dependencies {\n        classpath("com.google.gms:google-services:4.4.2")', 1)
+                      open(p, "w").write(txt)
+
+          for p in ["android/app/build.gradle.kts", "android/app/build.gradle"]:
+              if os.path.exists(p):
+                  txt = open(p).read()
+                  txt = re.sub(r"minSdkVersion\s+[^\s\n]+", "minSdkVersion 23", txt)
+                  txt = re.sub(r"minSdk\s*=\s*[^\s\n]+", "minSdk = 23", txt)
+                  if "google-services" not in txt:
+                      if p.endswith(".kts") and "plugins {" in txt:
+                          txt = txt.replace("plugins {", 'plugins {\n    id("com.google.gms.google-services")', 1)
+                      else:
+                          txt += '\napply plugin: "com.google.gms.google-services"\n'
+                  open(p, "w").write(txt)
+          EOF
+
       - name: Build Release AAB and APK
         script: |
+          set -e
+          cd /tmp/astro_clean
           flutter build appbundle --release
           flutter build apk --release
+
     artifacts:
-      - build/app/outputs/bundle/release/*.aab
-      - build/app/outputs/flutter-apk/*.apk
+      - /tmp/astro_clean/build/app/outputs/bundle/release/*.aab
+      - /tmp/astro_clean/build/app/outputs/flutter-apk/*.apk
+      
