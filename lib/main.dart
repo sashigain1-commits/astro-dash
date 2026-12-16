@@ -7,6 +7,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'game_data.dart';
+import 'world_painters.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,837 +16,998 @@ void main() async {
   try {
     await Firebase.initializeApp();
   } catch (_) {}
-  runApp(const AstroDashApp());
+  runApp(const BrainyWorldApp());
 }
 
-const Map<String, Map<String, String>> appStrings = {
-  'en': {'title': 'ASTRO DASH', 'solo': 'PLAY SOLO', 'multi': '4-PLAYER ROOM', 'garage': 'TOY GARAGE', 'board': 'LEADERBOARD', 'score': 'Score', 'stars': 'Stars', 'best': 'Best', 'over': 'MISSION OVER!', 'retry': 'PLAY AGAIN', 'home': 'HOME', 'create': 'CREATE ROOM', 'join': 'JOIN ROOM', 'code': 'Room Code', 'unlock': 'UNLOCK', 'equipped': 'EQUIPPED', 'select': 'SELECT'},
-  'hi': {'title': 'एस्ट्रो डैश', 'solo': 'सोलो खेलें', 'multi': '4-खिलाड़ी रूम', 'garage': 'टॉय गैराज', 'board': 'लीडरबोर्ड', 'score': 'स्कोर', 'stars': 'स्टार्स', 'best': 'सर्वश्रेष्ठ', 'over': 'मिशन समाप्त!', 'retry': 'फिर से खेलें', 'home': 'होम', 'create': 'रूम बनाएं', 'join': 'रूम जुड़ें', 'code': 'रूम कोड', 'unlock': 'अनलॉक', 'equipped': 'चुना हुआ', 'select': 'चुनें'},
-  'bn': {'title': 'অ্যাস্ট্রো ড্যাশ', 'solo': 'সোলো খেলুন', 'multi': '৪-প্লেয়ার রুম', 'garage': 'টয় গ্যারেজ', 'board': 'লিডারবোর্ড', 'score': 'স্কোর', 'stars': 'স্টার', 'best': 'সেরা', 'over': 'মিশন শেষ!', 'retry': 'আবার খেলুন', 'home': 'হোম', 'create': 'রুম তৈরি করুন', 'join': 'রুমে যোগ দিন', 'code': 'রুম কোড', 'unlock': 'আনলক', 'equipped': 'নির্বাচিত', 'select': 'বাছুন'},
-  'es': {'title': 'ASTRO DASH', 'solo': 'JUGAR SOLO', 'multi': 'SALA 4 JUGADORES', 'garage': 'GARAJE TOY', 'board': 'CLASIFICACIÓN', 'score': 'Puntos', 'stars': 'Estrellas', 'best': 'Mejor', 'over': '¡FIN DE MISIÓN!', 'retry': 'REINTENTAR', 'home': 'INICIO', 'create': 'CREAR SALA', 'join': 'UNIRSE', 'code': 'Código', 'unlock': 'DESBLOQUEAR', 'equipped': 'EQUIPADO', 'select': 'ELEGIR'},
-  'fr': {'title': 'ASTRO DASH', 'solo': 'MODE SOLO', 'multi': 'SALON 4 JOUEURS', 'garage': 'GARAGE JOUETS', 'board': 'CLASSEMENT', 'score': 'Score', 'stars': 'Étoiles', 'best': 'Record', 'over': 'MISSION TERMINÉE!', 'retry': 'REJOUER', 'home': 'ACCUEIL', 'create': 'CRÉER SALON', 'join': 'REJOINDRE', 'code': 'Code', 'unlock': 'DÉBLOQUEAR', 'equipped': 'ÉQUIPÉ', 'select': 'CHOISIR'},
-  'de': {'title': 'ASTRO DASH', 'solo': 'SOLO-LAUF', 'multi': '4-SPIELER-RAUM', 'garage': 'SPIELZEUG-GARAGE', 'board': 'BESTENLISTE', 'score': 'Punkte', 'stars': 'Sterne', 'best': 'Rekord', 'over': 'MISSION VORBEI!', 'retry': 'NOCHMAL', 'home': 'START', 'create': 'RAUM ERSTELLEN', 'join': 'BEITRETEN', 'code': 'Raumcode', 'unlock': 'FREISCHALTEN', 'equipped': 'AUSGEWÄHLT', 'select': 'WÄHLEN'},
-  'ja': {'title': 'アストロダッシュ', 'solo': 'ソロプレイ', 'multi': '4人対戦ルーム', 'garage': 'トイガレージ', 'board': 'ランキング', 'score': 'スコア', 'stars': 'スター', 'best': 'ベスト', 'over': 'ミッション終了！', 'retry': 'もう一度', 'home': 'ホーム', 'create': 'ルーム作成', 'join': '参加する', 'code': 'ルームコード', 'unlock': '解放する', 'equipped': '装備中', 'select': '選択'},
-  'ko': {'title': '아스트로 대시', 'solo': '솔로 플레이', 'multi': '4인 멀티룸', 'garage': '토이 차고', 'board': '리더보드', 'score': '점수', 'stars': '스타', 'best': '최고', 'over': '미션 종료!', 'retry': '다시 하기', 'home': '홈', 'create': '방 만들기', 'join': '참여하기', 'code': '방 코드', 'unlock': '잠금 해제', 'equipped': '장착됨', 'select': '선택'},
-  'ar': {'title': 'أسترو داش', 'solo': 'لعب فردي', 'multi': 'غرفة 4 لاعبين', 'garage': 'مرآب الألعاب', 'board': 'لوحة الصدارة', 'score': 'النتيجة', 'stars': 'النجوم', 'best': 'الأفضل', 'over': 'انتهت المهمة!', 'retry': 'العب مجدداً', 'home': 'الرئيسية', 'create': 'إنشاء غرفة', 'join': 'انضمام', 'code': 'رمز الغرفة', 'unlock': 'فتح', 'equipped': 'مجهز', 'select': 'اختر'},
-  'pt': {'title': 'ASTRO DASH', 'solo': 'MODO SOLO', 'multi': 'SALA 4 JUGADORES', 'garage': 'GARAGEM TOY', 'board': 'RANKING', 'score': 'Pontos', 'stars': 'Estrelas', 'best': 'Recorde', 'over': 'FIM DA MISSÃO!', 'retry': 'JOGAR DE NOVO', 'home': 'INÍCIO', 'create': 'CRIAR SALA', 'join': 'ENTRAR', 'code': 'Código', 'unlock': 'DESBLOQUEAR', 'equipped': 'EQUIPADO', 'select': 'ESCOLHER'},
-};
-
-const Map<String, String> langNames = {
-  'en': 'English', 'hi': 'हिन्दी', 'bn': 'বাংলা', 'es': 'Español', 'fr': 'Français',
-  'de': 'Deutsch', 'ja': '日本語', 'ko': '한국어', 'ar': 'العربية', 'pt': 'Português',
-};
-
-class ShipSkin {
-  final String id;
-  final String name;
-  final int cost;
-  final List<Color> colors;
-  final IconData icon;
-  const ShipSkin(this.id, this.name, this.cost, this.colors, this.icon);
-}
-
-const List<ShipSkin> shipSkins = [
-  ShipSkin('rocket', 'Astro Rocket', 0, [Color(0xFF00F5D4), Color(0xFF00BBF9)], Icons.rocket_launch_rounded),
-  ShipSkin('ufo', 'Candy UFO', 50, [Color(0xFFFF007F), Color(0xFF9B5DE5)], Icons.airplanemode_active_rounded),
-  ShipSkin('dragon', 'Solar Phoenix', 150, [Color(0xFFFFBE0B), Color(0xFFFB5607)], Icons.local_fire_department_rounded),
-  ShipSkin('royal', 'Galaxy Crown', 300, [Color(0xFFFFD166), Color(0xFFEF476F)], Icons.auto_awesome_rounded),
-];
-
-class AstroDashApp extends StatelessWidget {
-  const AstroDashApp({super.key});
+class BrainyWorldApp extends StatelessWidget {
+  const BrainyWorldApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Astro Dash',
+      title: 'Brainy World',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0B0726),
+        scaffoldBackgroundColor: const Color(0xFF161B33),
       ),
-      home: const HomeScreen(),
+      home: const TownHomeScreen(),
     );
   }
 }
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+class TownHomeScreen extends StatefulWidget {
+  const TownHomeScreen({super.key});
+
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<TownHomeScreen> createState() => _TownHomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+class _TownHomeScreenState extends State<TownHomeScreen> {
   String lang = 'en';
-  int bestScore = 0;
   int totalStars = 0;
-  String selectedShip = 'rocket';
-  String playerName = 'AstroCadet';
-  late AnimationController _pulseCtrl;
+  int totalIQ = 100;
+  String outfitId = 'casual';
+  String playerName = 'Explorer';
+  final TextEditingController _nameCtrl = TextEditingController(text: 'Explorer');
+
+  String t(String key) => worldStrings[lang]?[key] ?? worldStrings['en']![key]!;
+
+  AvatarOutfit get currentOutfit => avatarOutfits.firstWhere(
+        (o) => o.id == outfitId,
+        orElse: () => avatarOutfits.first,
+      );
 
   @override
   void initState() {
     super.initState();
-    _pulseCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat(reverse: true);
-    _loadPrefs();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      lang = prefs.getString('lang') ?? 'en';
+      totalStars = prefs.getInt('totalStars') ?? 0;
+      totalIQ = prefs.getInt('totalIQ') ?? 100;
+      outfitId = prefs.getString('outfitId') ?? 'casual';
+      playerName = prefs.getString('playerName') ?? 'Explorer';
+      _nameCtrl.text = playerName;
+    });
+  }
+
+  Future<void> _saveName(String val) async {
+    final clean = val.trim().isEmpty ? 'Explorer' : val.trim();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('playerName', clean);
+    setState(() => playerName = clean);
+  }
+
+  Future<void> _setLang(String code) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('lang', code);
+    setState(() => lang = code);
+  }
+
+  Future<void> _openRoom(Widget screen) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    _loadProfile();
   }
 
   @override
-  void dispose() {
-    _pulseCtrl.dispose();
-    super.dispose();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF1D2D50), Color(0xFF133B5C), Color(0xFF1E5F74)],
+          ),
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                // Top Bar: Language + IQ + Stars
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    PopupMenuButton<String>(
+                      onSelected: _setLang,
+                      color: const Color(0xFF1D2D50),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white12,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.language, color: Color(0xFF4CC9F0), size: 18),
+                            const SizedBox(width: 6),
+                            Text(langNames[lang] ?? 'English', style: const TextStyle(fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ),
+                      itemBuilder: (_) => langNames.entries
+                          .map((e) => PopupMenuItem(value: e.key, child: Text(e.value)))
+                          .toList(),
+                    ),
+                    Row(
+                      children: [
+                        _statChip('🧠 $totalIQ ${t('iq')}', const Color(0xFF4CC9F0)),
+                        const SizedBox(width: 8),
+                        _statChip('⭐ $totalStars', const Color(0xFFFFBE0B)),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // Title
+                Text(
+                  t('title'),
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.5,
+                    color: Color(0xFFFFBE0B),
+                  ),
+                ),
+                Text(t('subtitle'), style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                const SizedBox(height: 12),
+
+                // Toca Character Avatar + Player Name
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white10,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 86,
+                        height: 100,
+                        child: CustomPaint(painter: TocaCharacterPainter(outfit: currentOutfit)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextField(
+                              controller: _nameCtrl,
+                              onChanged: _saveName,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                filled: true,
+                                fillColor: Colors.black26,
+                                prefixIcon: const Icon(Icons.edit, size: 16, color: Color(0xFFFFBE0B)),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton.icon(
+                              onPressed: () => _openRoom(WardrobeScreen(lang: lang)),
+                              icon: const Icon(Icons.checkroom, size: 18),
+                              label: Text(t('wardrobe'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFFF007F),
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // 4 Interactive Toca-Style World Buildings
+                GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.05,
+                  children: [
+                    _buildingCard(
+                      emoji: '🧪',
+                      title: t('lab'),
+                      color: const Color(0xFF7209B7),
+                      onTap: () => _openRoom(InteractiveWorldRoom(roomType: 'lab', lang: lang, playerName: playerName)),
+                    ),
+                    _buildingCard(
+                      emoji: '⚖️',
+                      title: t('logic'),
+                      color: const Color(0xFF3A86FF),
+                      onTap: () => _openRoom(InteractiveWorldRoom(roomType: 'logic', lang: lang, playerName: playerName)),
+                    ),
+                    _buildingCard(
+                      emoji: '🌱',
+                      title: t('garden'),
+                      color: const Color(0xFF06D6A0),
+                      onTap: () => _openRoom(InteractiveWorldRoom(roomType: 'garden', lang: lang, playerName: playerName)),
+                    ),
+                    _buildingCard(
+                      emoji: '🎹',
+                      title: t('music'),
+                      color: const Color(0xFFFF9F1C),
+                      onTap: () => _openRoom(InteractiveWorldRoom(roomType: 'music', lang: lang, playerName: playerName)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // Multiplayer & IQ Leaderboard Buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => _openRoom(MultiplayerStudyScreen(lang: lang, playerName: playerName)),
+                        icon: const Icon(Icons.groups),
+                        label: Text(t('multi'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          backgroundColor: const Color(0xFF4CC9F0),
+                          foregroundColor: Colors.black,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () => _openRoom(IQLeaderboardScreen(lang: lang)),
+                        icon: const Icon(Icons.emoji_events),
+                        label: Text(t('board'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          backgroundColor: const Color(0xFFFFBE0B),
+                          foregroundColor: Colors.black,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
-  Future<void> _loadPrefs() async {
-    final prefs = await SharedPreferences.getInstance();
-    final generatedName = prefs.getString('playerName') ?? 'Cadet_${Random().nextInt(900) + 100}';
-    if (!prefs.containsKey('playerName')) {
-      await prefs.setString('playerName', generatedName);
+  Widget _statChip(String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.2),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color),
+      ),
+      child: Text(label, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 13)),
+    );
+  }
+
+  Widget _buildingCard({
+    required String emoji,
+    required String title,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [color, color.withOpacity(0.65)],
+          ),
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: [BoxShadow(color: color.withOpacity(0.35), blurRadius: 10, offset: const Offset(0, 5))],
+          border: Border.all(color: Colors.white30, width: 2),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(emoji, style: const TextStyle(fontSize: 48)),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// INTERACTIVE TOCA-STYLE ROOMS + MIND PUZZLES
+// ============================================================================
+class InteractiveWorldRoom extends StatefulWidget {
+  final String roomType; // 'lab', 'logic', 'garden', 'music'
+  final String lang;
+  final String playerName;
+
+  const InteractiveWorldRoom({
+    super.key,
+    required this.roomType,
+    required this.lang,
+    required this.playerName,
+  });
+
+  @override
+  State<InteractiveWorldRoom> createState() => _InteractiveWorldRoomState();
+}
+
+class _InteractiveWorldRoomState extends State<InteractiveWorldRoom> {
+  String outfitId = 'casual';
+  Offset charPos = const Offset(130, 190);
+  String? heldItem;
+  String statusBanner = '';
+
+  // Science Lab state
+  final List<String> cauldronItems = [];
+  PotionRecipe? discoveredPotion;
+
+  // Logic Scale state
+  int targetWeight = 7;
+  final List<int> leftPan = [];
+  final List<int> rightPan = [];
+
+  // Eco Garden state
+  int plantStage = 0; // 0: empty, 1: seed, 2: sprout, 3: fruit
+  String smoothieResult = '';
+
+  // Music Memory state
+  final List<int> melodySeq = [];
+  final List<int> userSeq = [];
+  int activePad = -1;
+  final Random rng = Random();
+
+  String t(String key) => worldStrings[widget.lang]?[key] ?? worldStrings['en']![key]!;
+
+  AvatarOutfit get currentOutfit => avatarOutfits.firstWhere(
+        (o) => o.id == outfitId,
+        orElse: () => avatarOutfits.first,
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOutfit();
+    statusBanner = t('hint_${widget.roomType}');
+    if (widget.roomType == 'logic') {
+      targetWeight = 5 + rng.nextInt(6);
+      rightPan.add(targetWeight);
+    } else if (widget.roomType == 'music') {
+      _nextMelodyRound();
     }
-    setState(() {
-      lang = prefs.getString('lang') ?? 'en';
-      bestScore = prefs.getInt('bestScore') ?? 0;
-      totalStars = prefs.getInt('totalStars') ?? 0;
-      selectedShip = prefs.getString('selectedShip') ?? 'rocket';
-      playerName = generatedName;
-    });
+  }
+
+  Future<void> _loadOutfit() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() => outfitId = prefs.getString('outfitId') ?? 'casual');
+  }
+
+  Future<void> _rewardPlayer(String message) async {
+    final prefs = await SharedPreferences.getInstance();
+    final newStars = (prefs.getInt('totalStars') ?? 0) + 15;
+    final newIQ = (prefs.getInt('totalIQ') ?? 100) + 50;
+    await prefs.setInt('totalStars', newStars);
+    await prefs.setInt('totalIQ', newIQ);
+
+    setState(() => statusBanner = '🎉 $message (${t('solved')})');
+
     try {
       if (FirebaseAuth.instance.currentUser == null) {
         await FirebaseAuth.instance.signInAnonymously();
       }
+      await FirebaseFirestore.instance.collection('leaderboard').doc(widget.playerName).set({
+        'name': widget.playerName,
+        'score': newIQ,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
     } catch (_) {}
   }
 
-  String t(String key) => appStrings[lang]?[key] ?? appStrings['en']![key]!;
-
-  @override
-  Widget build(BuildContext context) {
-    final currentSkin = shipSkins.firstWhere((s) => s.id == selectedShip, orElse: () => shipSkins.first);
-    return Scaffold(
-      body: Stack(
-        children: [
-          const StarfieldBackdrop(speedFactor: 0.3),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          _pillBadge(Icons.emoji_events_rounded, '$bestScore', const Color(0xFFFFBE0B)),
-                          const SizedBox(width: 8),
-                          _pillBadge(Icons.star_rounded, '$totalStars', const Color(0xFFFF007F)),
-                        ],
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white12,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: DropdownButton<String>(
-                          value: lang,
-                          dropdownColor: const Color(0xFF1F1654),
-                          underline: const SizedBox(),
-                          items: langNames.entries
-                              .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(fontWeight: FontWeight.bold))))
-                              .toList(),
-                          onChanged: (val) async {
-                            if (val != null) {
-                              final prefs = await SharedPreferences.getInstance();
-                              await prefs.setString('lang', val);
-                              setState(() => lang = val);
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  ScaleTransition(
-                    scale: Tween<double>(begin: 0.94, end: 1.06).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut)),
-                    child: SizedBox(
-                      width: 150,
-                      height: 150,
-                      child: CustomPaint(
-                        painter: ToyRocketPainter(colors: currentSkin.colors, hasShield: true, flameTick: 1),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      colors: [Color(0xFFFFBE0B), Color(0xFFFF007F), Color(0xFF00F5D4)],
-                    ).createShader(bounds),
-                    child: Text(
-                      t('title'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w900, letterSpacing: 2, color: Colors.white),
-                    ),
-                  ),
-                  Container(
-                    margin: const EdgeInsets.only(top: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                    decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(20)),
-                    child: Text('🚀 $playerName • ${currentSkin.name}', style: const TextStyle(color: Color(0xFF00F5D4), fontWeight: FontWeight.bold)),
-                  ),
-                  const Spacer(),
-                  _glossy3DButton(t('solo'), Icons.play_arrow_rounded, const [Color(0xFF00F5D4), Color(0xFF00BBF9)], () async {
-                    await Navigator.push(context, MaterialPageRoute(builder: (_) => GameScreen(lang: lang, playerName: playerName, skin: currentSkin)));
-                    _loadPrefs();
-                  }),
-                  const SizedBox(height: 14),
-                  _glossy3DButton(t('multi'), Icons.groups_rounded, const [Color(0xFFFF9F1C), Color(0xFFFF007F)], () {
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => MultiplayerLobby(lang: lang, playerName: playerName, skin: currentSkin)));
-                  }),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _glossy3DButton(t('garage'), Icons.rocket_rounded, const [Color(0xFF9B5DE5), Color(0xFF6A4C93)], () async {
-                          await Navigator.push(context, MaterialPageRoute(builder: (_) => GarageScreen(lang: lang)));
-                          _loadPrefs();
-                        }),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _glossy3DButton(t('board'), Icons.leaderboard_rounded, const [Color(0xFFEF476F), Color(0xFFD90429)], () {
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => LeaderboardScreen(lang: lang)));
-                        }),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _pillBadge(IconData icon, String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.18),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.6), width: 1.5),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 20),
-          const SizedBox(width: 6),
-          Text(text, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-        ],
-      ),
-    );
-  }
-
-  Widget _glossy3DButton(String label, IconData icon, List<Color> gradient, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: gradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: Colors.white38, width: 2),
-          boxShadow: [
-            BoxShadow(color: gradient.last.withOpacity(0.55), offset: const Offset(0, 7), blurRadius: 14),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: Colors.white, size: 26),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.5),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class GameScreen extends StatefulWidget {
-  final String lang;
-  final String playerName;
-  final ShipSkin skin;
-  final String? roomCode;
-  const GameScreen({super.key, required this.lang, required this.playerName, required this.skin, this.roomCode});
-
-  @override
-  State<GameScreen> createState() => _GameScreenState();
-}
-
-class _GameScreenState extends State<GameScreen> {
-  int playerLane = 1;
-  int score = 0;
-  int starsEarned = 0;
-  int combo = 1;
-  bool hasShield = false;
-  int magnetTicks = 0;
-  bool isGameOver = false;
-  int tick = 0;
-  Timer? gameTimer;
-
-    final List <Map<String, dynamic>> items = [];
-  final List <Map<String, dynamic>> particles = [];
-  
-  final Random rng = Random();
-
-  String t(String key) => appStrings[widget.lang]?[key] ?? appStrings['en']![key]!;
-
-  @override
-  void initState() {
-    super.initState();
-    _startGame();
-  }
-
-  void _spawnExplosion(double x, double y, Color color) {
-    for (int i = 0; i < 14; i++) {
-      final angle = rng.nextDouble() * pi * 2;
-      final speed = 3 + rng.nextDouble() * 7;
-      particles.add({
-        'x': x,
-        'y': y,
-        'vx': cos(angle) * speed,
-        'vy': sin(angle) * speed,
-        'color': color,
-        'life': 16,
-      });
-    }
-  }
-
-  void _startGame() {
-    playerLane = 1;
-    score = 0;
-    starsEarned = 0;
-    combo = 1;
-    hasShield = true;
-    magnetTicks = 0;
-    isGameOver = false;
-    tick = 0;
-    items.clear();
-    particles.clear();
-    gameTimer?.cancel();
-
-    gameTimer = Timer.periodic(const Duration(milliseconds: 35), (timer) {
-      if (!mounted) return;
-      final w = MediaQuery.of(context).size.width;
-      final h = MediaQuery.of(context).size.height;
-      double laneCenterX(int lane) => (w / 3) * lane + (w / 6);
-
-      setState(() {
-        tick++;
-        score += combo;
-        if (magnetTicks > 0) magnetTicks--;
-
-        if (tick % 16 == 0) {
-          final roll = rng.nextInt(100);
-          String type = 'planet';
-          if (roll < 32) {
-            type = 'star';
-          } else if (roll < 38) {
-            type = 'shield';
-          } else if (roll < 44) {
-            type = 'magnet';
-          }
-          items.add({
-            'lane': rng.nextInt(3),
-            'y': -0.08,
-            'type': type,
-            'planetStyle': rng.nextInt(3),
-          });
-        }
-
-        for (var it in items) {
-          it['y'] = (it['y'] as double) + 0.024 + (score / 45000);
-          if (magnetTicks > 0 && it['type'] == 'star' && (it['y'] as double) > 0.35) {
-            it['lane'] = playerLane;
+  void _handleLabDrop(String elem) {
+    setState(() {
+      if (cauldronItems.length >= 2) cauldronItems.clear();
+      cauldronItems.add(elem);
+      if (cauldronItems.length == 2) {
+        final a = cauldronItems[0];
+        final b = cauldronItems[1];
+        PotionRecipe? match;
+        for (final r in labRecipes) {
+          if ((r.a == a && r.b == b) || (r.a == b && r.b == a)) {
+            match = r;
+            break;
           }
         }
-
-        for (var p in particles) {
-          p['x'] = (p['x'] as double) + (p['vx'] as double);
-          p['y'] = (p['y'] as double) + (p['vy'] as double);
-          p['life'] = (p['life'] as int) - 1;
+        if (match != null) {
+          discoveredPotion = match;
+          heldItem = match.emoji;
+          _rewardPlayer('${match.resultName}: ${match.formula}');
+        } else {
+          discoveredPotion = null;
+          statusBanner = '💨 $a + $b = Safe Fizz! Try H2 + O2 or Na + Cl!';
         }
-        particles.removeWhere((p) => (p['life'] as int) <= 0);
-
-        items.removeWhere((it) {
-          final yPos = it['y'] as double;
-          if (yPos > 0.76 && yPos < 0.89 && it['lane'] == playerLane) {
-            final px = laneCenterX(playerLane);
-            final py = h * 0.82;
-            final type = it['type'] as String;
-            if (type == 'star') {
-              HapticFeedback.selectionClick();
-              starsEarned++;
-              combo = min(5, combo + 1);
-              score += 50 * combo;
-              _spawnExplosion(px, py, const Color(0xFFFFBE0B));
-              return true;
-            } else if (type == 'shield') {
-              HapticFeedback.mediumImpact();
-              hasShield = true;
-              _spawnExplosion(px, py, const Color(0xFF00F5D4));
-              return true;
-            } else if (type == 'magnet') {
-              HapticFeedback.mediumImpact();
-              magnetTicks = 180;
-              _spawnExplosion(px, py, const Color(0xFFFF007F));
-              return true;
-            } else {
-              if (hasShield) {
-                HapticFeedback.heavyImpact();
-                hasShield = false;
-                combo = 1;
-                _spawnExplosion(px, py, const Color(0xFFFF5400));
-                return true;
-              } else {
-                HapticFeedback.vibrate();
-                _spawnExplosion(px, py, Colors.redAccent);
-                _endGame();
-                return false;
-              }
-            }
-          }
-          if (yPos > 1.05 && it['type'] == 'star') {
-            combo = 1;
-          }
-          return yPos > 1.1;
-        });
-      });
-
-      if (widget.roomCode != null && tick % 20 == 0) {
-        try {
-          FirebaseDatabase.instance.ref('rooms/${widget.roomCode}/players/${widget.playerName}').set(score);
-        } catch (_) {}
       }
     });
   }
 
-  Future<void> _endGame() async {
-    gameTimer?.cancel();
-    setState(() => isGameOver = true);
-    final prefs = await SharedPreferences.getInstance();
-    final oldBest = prefs.getInt('bestScore') ?? 0;
-    final oldStars = prefs.getInt('totalStars') ?? 0;
-    if (score > oldBest) await prefs.setInt('bestScore', score);
-    await prefs.setInt('totalStars', oldStars + starsEarned);
-    try {
-      await FirebaseFirestore.instance.collection('leaderboard').add({
-        'name': widget.playerName,
-        'score': score,
-        'timestamp': FieldValue.serverTimestamp(),
-      });
-    } catch (_) {}
+  void _handleWeightDrop(int w, bool isLeft) {
+    setState(() {
+      if (isLeft) {
+        leftPan.add(w);
+      } else {
+        rightPan.add(w);
+      }
+      final lSum = leftPan.fold(0, (a, b) => a + b);
+      final rSum = rightPan.fold(0, (a, b) => a + b);
+      if (lSum == rSum && lSum > 0) {
+        _rewardPlayer('Balanced at $lSum kg!');
+        Future.delayed(const Duration(seconds: 2), () {
+          if (!mounted) return;
+          setState(() {
+            leftPan.clear();
+            rightPan.clear();
+            targetWeight = 4 + rng.nextInt(8);
+            rightPan.add(targetWeight);
+          });
+        });
+      }
+    });
   }
 
-  @override
-  void dispose() {
-    gameTimer?.cancel();
-    super.dispose();
+  void _handleGardenDrop(String tool) {
+    setState(() {
+      if (tool == '🌱' && plantStage == 0) {
+        plantStage = 1;
+        statusBanner = '🌱 Seed planted! Now drag 💧 Watering Can!';
+      } else if (tool == '💧' && plantStage == 1) {
+        plantStage = 2;
+        statusBanner = '🌿 Sprout growing! Drag ☀️ Sunlight!';
+      } else if (tool == '☀️' && plantStage == 2) {
+        plantStage = 3;
+        heldItem = '🍎';
+        smoothieResult = 'Vitamin Smoothie Ready!';
+        _rewardPlayer('Photosynthesis Complete!');
+      } else if (tool == '🔄') {
+        plantStage = 0;
+        heldItem = null;
+        smoothieResult = '';
+        statusBanner = t('hint_garden');
+      }
+    });
+  }
+
+  Future<void> _nextMelodyRound() async {
+    userSeq.clear();
+    melodySeq.add(rng.nextInt(4));
+    for (final pad in melodySeq) {
+      await Future.delayed(const Duration(milliseconds: 450));
+      if (!mounted) return;
+      setState(() => activePad = pad);
+      await Future.delayed(const Duration(milliseconds: 350));
+      if (!mounted) return;
+      setState(() => activePad = -1);
+    }
+  }
+
+  void _tapMusicPad(int idx) {
+    if (melodySeq.isEmpty) return;
+    setState(() => activePad = idx);
+    Future.delayed(const Duration(milliseconds: 200), () {
+      if (mounted) setState(() => activePad = -1);
+    });
+
+    userSeq.add(idx);
+    final step = userSeq.length - 1;
+    if (userSeq[step] != melodySeq[step]) {
+      setState(() {
+        melodySeq.clear();
+        statusBanner = '🎵 Oops! Watch carefully and try again!';
+      });
+      Future.delayed(const Duration(seconds: 1), _nextMelodyRound);
+      return;
+    }
+
+    if (userSeq.length == melodySeq.length) {
+      heldItem = '🎵';
+      _rewardPlayer('Memory Level ${melodySeq.length} Cleared!');
+      Future.delayed(const Duration(seconds: 1), _nextMelodyRound);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final w = MediaQuery.of(context).size.width;
-       final h = MediaQuery.of(context).size.height;
-    double laneX(int lane) => (w / 3) * lane + (w / 6) - 34;
+    final bgColors = {
+      'lab': [const Color(0xFF240046), const Color(0xFF5A189A)],
+      'logic': [const Color(0xFF1D3557), const Color(0xFF457B9D)],
+      'garden': [const Color(0xFF1B4332), const Color(0xFF40916C)],
+      'music': [const Color(0xFF590D22), const Color(0xFFA4133C)],
+    }[widget.roomType]!;
 
-    return GestureDetector(
-      onHorizontalDragEnd: (details) {
-        if (isGameOver) return;
-        if ((details.primaryVelocity ?? 0) < 0 && playerLane > 0) {
-          HapticFeedback.selectionClick();
-          setState(() => playerLane--);
-        } else if ((details.primaryVelocity ?? 0) > 0 && playerLane < 2) {
-          HapticFeedback.selectionClick();
-          setState(() => playerLane++);
-        }
-      },
-      onTapUp: (details) {
-        if (isGameOver) return;
-        final tappedLane = (details.globalPosition.dx / (w / 3)).floor().clamp(0, 2);
-        if (tappedLane != playerLane) {
-          HapticFeedback.selectionClick();
-          setState(() => playerLane = tappedLane);
-        }
-      },
-      child: Scaffold(
-        body: Stack(
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t(widget.roomType), style: const TextStyle(fontWeight: FontWeight.w900)),
+        backgroundColor: bgColors.first,
+        elevation: 0,
+      ),
+      body: Container(
+        decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: bgColors),
+        ),
+        child: Stack(
           children: [
-            const StarfieldBackdrop(speedFactor: 1.4),
-            Row(
-              children: List.generate(
-                3,
-                (i) => Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        right: i < 2 ? BorderSide(color: Colors.white.withOpacity(0.08), width: 1) : BorderSide.none,
-                      ),
-                    ),
-                  ),
+            Positioned(
+              top: 10,
+              left: 14,
+              right: 14,
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.black38,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Text(
+                  statusBanner,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.white),
                 ),
               ),
             ),
-            ...items.map((it) {
-              final type = it['type'] as String;
-              return Positioned(
-                left: laneX(it['lane'] as int),
-                top: h * (it['y'] as double),
-                child: SizedBox(
-                  width: 68,
-                  height: 68,
-                  child: type == 'planet'
-                      ? CustomPaint(painter: ToyPlanetPainter(style: it['planetStyle'] as int))
-                      : _powerItemWidget(type),
-                ),
-              );
-            }),
-            ...particles.map((p) => Positioned(
-                  left: p['x'] as double,
-                  top: p['y'] as double,
-                  child: Container(
-                    width: 9,
-                    height: 9,
-                    decoration: BoxDecoration(
-                      color: p['color'] as Color,
-                      shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: p['color'] as Color, blurRadius: 8)],
-                    ),
-                  ),
-                )),
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 100),
-              curve: Curves.easeOutBack,
-              left: laneX(playerLane) - 4,
-              top: h * 0.78,
-              child: SizedBox(
-                width: 76,
-                height: 86,
-                child: CustomPaint(
-                  painter: ToyRocketPainter(
-                    colors: widget.skin.colors,
-                    hasShield: hasShield,
-                    flameTick: tick,
-                  ),
-                ),
-              ),
+            Positioned(
+              top: 85,
+              left: 16,
+              right: 16,
+              bottom: 120,
+              child: _buildRoomWorkspace(),
             ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Positioned(
+              left: charPos.dx,
+              top: charPos.dy,
+              child: GestureDetector(
+                onPanUpdate: (details) {
+                  setState(() {
+                    charPos = Offset(
+                      (charPos.dx + details.delta.dx).clamp(0.0, MediaQuery.of(context).size.width - 100),
+                      (charPos.dy + details.delta.dy).clamp(70.0, MediaQuery.of(context).size.height - 240),
+                    );
+                  });
+                },
+                child: Column(
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('$score', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white)),
-                        Row(
-                          children: [
-                            const Icon(Icons.star_rounded, color: Color(0xFFFFBE0B), size: 20),
-                            Text(' +$starsEarned  ', style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFFFBE0B))),
-                            if (combo > 1)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(color: const Color(0xFFFF007F), borderRadius: BorderRadius.circular(12)),
-                                child: Text('${combo}x COMBO!', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        if (magnetTicks > 0)
-                          const Padding(
-                            padding: EdgeInsets.only(right: 8),
-                            child: CircleAvatar(backgroundColor: Color(0xFFFF007F), radius: 16, child: Icon(Icons.bolt_rounded, color: Colors.white, size: 20)),
-                          ),
-                        if (hasShield)
-                          const CircleAvatar(backgroundColor: Color(0xFF00F5D4), radius: 16, child: Icon(Icons.shield_rounded, color: Colors.black, size: 18)),
-                      ],
+                    if (heldItem != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+                        child: Text(heldItem!, style: const TextStyle(fontSize: 20)),
+                      ),
+                    SizedBox(
+                      width: 95,
+                      height: 115,
+                      child: CustomPaint(
+                        painter: TocaCharacterPainter(outfit: currentOutfit, heldEmoji: heldItem),
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
-            if (isGameOver)
-              Container(
-                color: Colors.black87,
-                child: Center(
-                  child: Container(
-                    margin: const EdgeInsets.all(24),
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFF241B6B), Color(0xFF120C3A)]),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(color: const Color(0xFFFFBE0B), width: 3),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(t('over'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFFFFBE0B))),
-                        const SizedBox(height: 16),
-                        Text('${t('score')}: $score', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 6),
-                        Text('⭐ +$starsEarned ${t('stars')}', style: const TextStyle(fontSize: 20, color: Color(0xFF00F5D4), fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 24),
-                        ElevatedButton.icon(
-                          onPressed: _startGame,
-                          icon: const Icon(Icons.replay_rounded),
-                          label: Text(t('retry'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF00F5D4),
-                            foregroundColor: Colors.black,
-                            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        TextButton(onPressed: () => Navigator.pop(context), child: Text(t('home'), style: const TextStyle(color: Colors.white70, fontSize: 16))),
-                      ],
-                    ),
-                  ),
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: 14,
+              child: Container(
+                height: 92,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF5C3A21),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: const Color(0xFFFFBE0B), width: 2),
                 ),
+                child: _buildBottomShelf(),
               ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _powerItemWidget(String type) {
-    Color c = const Color(0xFFFFBE0B);
-    IconData ic = Icons.star_rounded;
-    if (type == 'shield') {
-      c = const Color(0xFF00F5D4);
-      ic = Icons.shield_rounded;
-    } else if (type == 'magnet') {
-      c = const Color(0xFFFF007F);
-      ic = Icons.bolt_rounded;
+  Widget _buildRoomWorkspace() {
+    if (widget.roomType == 'lab') {
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          DragTarget<String>(
+            onAcceptWithDetails: (d) => _handleLabDrop(d.data),
+            builder: (context, candidates, _) {
+              return Container(
+                width: 190,
+                height: 190,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: discoveredPotion?.color.withOpacity(0.35) ?? Colors.black38,
+                  border: Border.all(
+                    color: candidates.isNotEmpty ? const Color(0xFFFFBE0B) : Colors.white54,
+                    width: 4,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(discoveredPotion?.emoji ?? '⚗️', style: const TextStyle(fontSize: 54)),
+                    const SizedBox(height: 6),
+                    Text(
+                      cauldronItems.isEmpty ? 'Drop Elements Here' : cauldronItems.join(' + '),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      );
+    } else if (widget.roomType == 'logic') {
+      final lSum = leftPan.fold(0, (a, b) => a + b);
+      final rSum = rightPan.fold(0, (a, b) => a + b);
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              DragTarget<int>(
+                onAcceptWithDetails: (d) => _handleWeightDrop(d.data, true),
+                builder: (_, __, ___) => _panBox('Left: $lSum kg', leftPan),
+              ),
+              DragTarget<int>(
+                onAcceptWithDetails: (d) => _handleWeightDrop(d.data, false),
+                builder: (_, __, ___) => _panBox('Right: $rSum kg', rightPan),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: 280,
+            height: 170,
+            child: CustomPaint(painter: BalanceScalePainter(leftWeight: lSum, rightWeight: rSum)),
+          ),
+        ],
+      );
+    } else if (widget.roomType == 'garden') {
+      final stages = ['🪴 Empty Pot', '🌱 Tiny Seed', '🌿 Green Sprout', '🍎 Juicy Apple Tree'];
+      return Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          DragTarget<String>(
+            onAcceptWithDetails: (d) => _handleGardenDrop(d.data),
+            builder: (_, __, ___) {
+              return Container(
+                width: 200,
+                height: 200,
+                decoration: BoxDecoration(
+                  color: Colors.black26,
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: const Color(0xFF06D6A0), width: 3),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(stages[plantStage].split(' ').first, style: const TextStyle(fontSize: 64)),
+                    const SizedBox(height: 8),
+                    Text(stages[plantStage], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    if (smoothieResult.isNotEmpty)
+                      Text('🥤 $smoothieResult', style: const TextStyle(color: Color(0xFFFFBE0B), fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      );
+    } else {
+      final padColors = [const Color(0xFFFF595E), const Color(0xFFFFCA3A), const Color(0xFF8AC926), const Color(0xFF1982C4)];
+      final notes = ['DO 🎵', 'RE 🎶', 'MI 🎼', 'FA 🎹'];
+      return Center(
+        child: GridView.count(
+          shrinkWrap: true,
+          crossAxisCount: 2,
+          mainAxisSpacing: 14,
+          crossAxisSpacing: 14,
+          padding: const EdgeInsets.symmetric(horizontal: 30),
+          children: List.generate(4, (i) {
+            final isLit = activePad == i;
+            return GestureDetector(
+              onTap: () => _tapMusicPad(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                decoration: BoxDecoration(
+                  color: isLit ? Colors.white : padColors[i],
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: isLit ? [BoxShadow(color: padColors[i], blurRadius: 20, spreadRadius: 4)] : [],
+                ),
+                child: Center(
+                  child: Text(
+                    notes[i],
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: isLit ? Colors.black : Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      );
     }
+  }
+
+  Widget _panBox(String label, List<int> weights) {
     return Container(
+      width: 130,
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(colors: [Colors.white, c]),
-        boxShadow: [BoxShadow(color: c.withOpacity(0.85), blurRadius: 18, spreadRadius: 3)],
+        color: Colors.black38,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white38),
       ),
-      child: Icon(ic, color: Colors.white, size: 40),
+      child: Column(
+        children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(weights.map((e) => '${e}kg').join(', '), style: const TextStyle(fontSize: 12, color: Colors.white70)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomShelf() {
+    if (widget.roomType == 'lab') {
+      const elements = ['H2', 'O2', 'Na', 'Cl', 'C', 'Sun', 'Leaf'];
+      return ListView(
+        scrollDirection: Axis.horizontal,
+        children: elements.map((el) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+            child: Draggable<String>(
+              data: el,
+              feedback: _shelfToken(el, const Color(0xFFFF007F)),
+              child: _shelfToken(el, const Color(0xFF7209B7)),
+            ),
+          );
+        }).toList(),
+      );
+    } else if (widget.roomType == 'logic') {
+      const weights = [1, 2, 3, 4, 5];
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: weights.map((w) {
+          return Draggable<int>(
+            data: w,
+            feedback: _shelfToken('${w}kg', const Color(0xFFFFBE0B)),
+            child: _shelfToken('${w}kg', const Color(0xFF3A86FF)),
+          );
+        }).toList(),
+      );
+    } else if (widget.roomType == 'garden') {
+      const tools = ['🌱', '💧', '☀️', '🔄'];
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: tools.map((tool) {
+          return Draggable<String>(
+            data: tool,
+            feedback: _shelfToken(tool, const Color(0xFF06D6A0)),
+            child: _shelfToken(tool, const Color(0xFF2D6A4F)),
+          );
+        }).toList(),
+      );
+    } else {
+      return Center(
+        child: ElevatedButton.icon(
+          onPressed: () {
+            melodySeq.clear();
+            _nextMelodyRound();
+          },
+          icon: const Icon(Icons.replay),
+          label: const Text('Replay Melody', style: TextStyle(fontWeight: FontWeight.bold)),
+          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFFBE0B), foregroundColor: Colors.black),
+        ),
+      );
+    }
+  }
+
+  Widget _shelfToken(String text, Color color) {
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        width: 58,
+        height: 58,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white, width: 2),
+        ),
+        child: Center(
+          child: Text(text, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.white)),
+        ),
+      ),
     );
   }
 }
 
-class StarfieldBackdrop extends StatefulWidget {
-  final double speedFactor;
-  const StarfieldBackdrop({super.key, required this.speedFactor});
+class WardrobeScreen extends StatefulWidget {
+  final String lang;
+  const WardrobeScreen({super.key, required this.lang});
 
   @override
-  State<StarfieldBackdrop> createState() => _StarfieldBackdropState();
+  State<WardrobeScreen> createState() => _WardrobeScreenState();
 }
 
-class _StarfieldBackdropState extends State<StarfieldBackdrop> with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-  final List<Offset> _stars = List.generate(45, (i) => Offset((i * 73 % 100) / 100, (i * 41 % 100) / 100));
+class _WardrobeScreenState extends State<WardrobeScreen> {
+  int totalStars = 0;
+  String equipped = 'casual';
+  List<String> unlocked = ['casual'];
+
+  String t(String key) => worldStrings[widget.lang]?[key] ?? worldStrings['en']![key]!;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+    _load();
   }
 
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      totalStars = prefs.getInt('totalStars') ?? 0;
+      equipped = prefs.getString('outfitId') ?? 'casual';
+      unlocked = prefs.getStringList('unlockedOutfits') ?? ['casual'];
+    });
+  }
+
+  Future<void> _selectOrBuy(AvatarOutfit item) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (unlocked.contains(item.id)) {
+      await prefs.setString('outfitId', item.id);
+      setState(() => equipped = item.id);
+    } else if (totalStars >= item.cost) {
+      totalStars -= item.cost;
+      unlocked.add(item.id);
+      await prefs.setInt('totalStars', totalStars);
+      await prefs.setStringList('unlockedOutfits', unlocked);
+      await prefs.setString('outfitId', item.id);
+      setState(() => equipped = item.id);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (_, __) => CustomPaint(
-        size: Size.infinite,
-        painter: _SpaceBgPainter(_stars, _ctrl.value * widget.speedFactor),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t('wardrobe')),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(child: Text('⭐ $totalStars', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+          ),
+        ],
+      ),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 14,
+          crossAxisSpacing: 14,
+          childAspectRatio: 0.78,
+        ),
+        itemCount: avatarOutfits.length,
+        itemBuilder: (_, i) {
+          final item = avatarOutfits[i];
+          final isOwned = unlocked.contains(item.id);
+          final isEquipped = equipped == item.id;
+          return Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white10,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: isEquipped ? const Color(0xFF06D6A0) : Colors.white24, width: 2),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                SizedBox(
+                  width: 90,
+                  height: 110,
+                  child: CustomPaint(painter: TocaCharacterPainter(outfit: item)),
+                ),
+                Text(item.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                ElevatedButton(
+                  onPressed: () => _selectOrBuy(item),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isEquipped ? const Color(0xFF06D6A0) : (isOwned ? const Color(0xFF4CC9F0) : const Color(0xFFFFBE0B)),
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  child: Text(
+                    isEquipped ? t('equipped') : (isOwned ? t('select') : '⭐ ${item.cost}'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 }
 
-class _SpaceBgPainter extends CustomPainter {
-  final List<Offset> stars;
-  final double shift;
-  _SpaceBgPainter(this.stars, this.shift);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bgPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF1D1160), Color(0xFF08051E)],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
-
-    final starPaint = Paint()..color = Colors.white70;
-    for (int i = 0; i < stars.length; i++) {
-      final s = stars[i];
-      final x = s.dx * size.width;
-      final y = ((s.dy + shift * (1 + (i % 3) * 0.4)) % 1.0) * size.height;
-      canvas.drawCircle(Offset(x, y), (i % 3) + 1.2, starPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SpaceBgPainter oldDelegate) => true;
-}
-
-class ToyRocketPainter extends CustomPainter {
-  final List<Color> colors;
-  final bool hasShield;
-  final int flameTick;
-  ToyRocketPainter({required this.colors, required this.hasShield, required this.flameTick});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final flameLen = (flameTick % 2 == 0) ? h * 0.24 : h * 0.16;
-    final flamePaint = Paint()..color = const Color(0xFFFFBE0B);
-    final flamePath = Path()
-      ..moveTo(w * 0.38, h * 0.78)
-      ..lineTo(w * 0.5, h * 0.78 + flameLen)
-      ..lineTo(w * 0.62, h * 0.78)
-      ..close();
-    canvas.drawPath(flamePath, flamePaint);
-
-    final finPaint = Paint()..color = colors.last;
-    final leftFin = Path()
-      ..moveTo(w * 0.3, h * 0.55)
-      ..lineTo(w * 0.12, h * 0.78)
-      ..lineTo(w * 0.32, h * 0.74)
-      ..close();
-    final rightFin = Path()
-      ..moveTo(w * 0.7, h * 0.55)
-      ..lineTo(w * 0.88, h * 0.78)
-      ..lineTo(w * 0.68, h * 0.74)
-      ..close();
-    canvas.drawPath(leftFin, finPaint);
-    canvas.drawPath(rightFin, finPaint);
-
-    final bodyPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: colors,
-      ).createShader(Rect.fromLTWH(w * 0.28, h * 0.1, w * 0.44, h * 0.68));
-    final bodyPath = Path()
-      ..moveTo(w * 0.5, h * 0.08)
-      ..quadraticBezierTo(w * 0.74, h * 0.35, w * 0.68, h * 0.78)
-      ..lineTo(w * 0.32, h * 0.78)
-      ..quadraticBezierTo(w * 0.26, h * 0.35, w * 0.5, h * 0.08)
-      ..close();
-    canvas.drawPath(bodyPath, bodyPaint);
-
-    canvas.drawCircle(Offset(w * 0.5, h * 0.42), w * 0.12, Paint()..color = Colors.white);
-    canvas.drawCircle(Offset(w * 0.5, h * 0.42), w * 0.08, Paint()..color = const Color(0xFF0B0726));
-
-    if (hasShield) {
-      final shieldPaint = Paint()
-        ..color = const Color(0xFF00F5D4).withOpacity(0.55)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3;
-      canvas.drawCircle(Offset(w * 0.5, h * 0.48), w * 0.46, shieldPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant ToyRocketPainter oldDelegate) => true;
-}
-
-class ToyPlanetPainter extends CustomPainter {
-  final int style;
-  ToyPlanetPainter({required this.style});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width * 0.38;
-    final palettes = [
-      [const Color(0xFFFF5400), const Color(0xFF9B5DE5)],
-      [const Color(0xFFFF007F), const Color(0xFF3A0CA3)],
-      [const Color(0xFF4CC9F0), const Color(0xFF4361EE)],
-    ];
-    final cols = palettes[style % palettes.length];
-    final paint = Paint()
-      ..shader = RadialGradient(colors: cols).createShader(Rect.fromCircle(center: center, radius: radius));
-    canvas.drawCircle(center, radius, paint);
-
-    if (style % 2 == 0) {
-      final ringPaint = Paint()
-        ..color = Colors.white54
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3;
-      canvas.drawOval(Rect.fromCenter(center: center, width: size.width * 0.92, height: size.height * 0.28), ringPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant ToyPlanetPainter oldDelegate) => false;
-}
-
-class MultiplayerLobby extends StatefulWidget {
+class MultiplayerStudyScreen extends StatefulWidget {
   final String lang;
   final String playerName;
-  final ShipSkin skin;
-  const MultiplayerLobby({super.key, required this.lang, required this.playerName, required this.skin});
+  const MultiplayerStudyScreen({super.key, required this.lang, required this.playerName});
 
   @override
-  State<MultiplayerLobby> createState() => _MultiplayerLobbyState();
+  State<MultiplayerStudyScreen> createState() => _MultiplayerStudyScreenState();
 }
 
-class _MultiplayerLobbyState extends State<MultiplayerLobby> {
+class _MultiplayerStudyScreenState extends State<MultiplayerStudyScreen> {
   final TextEditingController _codeCtrl = TextEditingController();
   String? activeRoom;
-  String t(String key) => appStrings[widget.lang]?[key] ?? appStrings['en']![key]!;
+  int totalIQ = 100;
 
-  void _createRoom() {
-    final code = (1000 + Random().nextInt(9000)).toString();
-    try {
-      FirebaseDatabase.instance.ref('rooms/$code/players/${widget.playerName}').set(0);
-    } catch (_) {}
-    setState(() => activeRoom = code);
+  String t(String key) => worldStrings[widget.lang]?[key] ?? worldStrings['en']![key]!;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadIQ();
   }
 
-  void _joinRoom() {
-    final code = _codeCtrl.text.trim();
-    if (code.length < 4) return;
+  Future<void> _loadIQ() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() => totalIQ = prefs.getInt('totalIQ') ?? 100);
+  }
+
+  Future<void> _joinOrCreate(String code) async {
+    if (code.trim().isEmpty) return;
+    final cleanCode = code.trim().toUpperCase();
     try {
-      FirebaseDatabase.instance.ref('rooms/$code/players/${widget.playerName}').set(0);
+      if (FirebaseAuth.instance.currentUser == null) {
+        await FirebaseAuth.instance.signInAnonymously();
+      }
+      await FirebaseDatabase.instance.ref('study_rooms/$cleanCode/${widget.playerName}').set({
+        'name': widget.playerName,
+        'iq': totalIQ,
+      });
     } catch (_) {}
-    setState(() => activeRoom = code);
+    setState(() => activeRoom = cleanCode);
   }
 
   @override
@@ -858,90 +1021,70 @@ class _MultiplayerLobbyState extends State<MultiplayerLobby> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   ElevatedButton.icon(
-                    onPressed: _createRoom,
-                    icon: const Icon(Icons.add_circle_rounded),
-                    label: Text(t('create'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                    onPressed: () {
+                      final code = (1000 + Random().nextInt(9000)).toString();
+                      _joinOrCreate(code);
+                    },
+                    icon: const Icon(Icons.add_circle),
+                    label: Text(t('create'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00F5D4),
+                      minimumSize: const Size(double.infinity, 54),
+                      backgroundColor: const Color(0xFF06D6A0),
                       foregroundColor: Colors.black,
-                      minimumSize: const Size(double.infinity, 56),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   TextField(
                     controller: _codeCtrl,
-                    keyboardType: TextInputType.number,
-                    maxLength: 4,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 6),
                     decoration: InputDecoration(
-                      hintText: t('code'),
+                      labelText: t('code'),
                       filled: true,
-                      fillColor: Colors.white12,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+                      fillColor: Colors.white10,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  ElevatedButton.icon(
-                    onPressed: _joinRoom,
-                    icon: const Icon(Icons.login_rounded),
-                    label: Text(t('join'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                  ElevatedButton(
+                    onPressed: () => _joinOrCreate(_codeCtrl.text),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF007F),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(double.infinity, 56),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                      minimumSize: const Size(double.infinity, 50),
+                      backgroundColor: const Color(0xFF4CC9F0),
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                     ),
+                    child: Text(t('join'), style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ],
               )
             : Column(
                 children: [
-                  Text('${t('code')}: $activeRoom', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Color(0xFFFFBE0B))),
+                  Text('${t('code')}: $activeRoom', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFFFFBE0B))),
                   const SizedBox(height: 16),
                   Expanded(
                     child: StreamBuilder<DatabaseEvent>(
-                      stream: FirebaseDatabase.instance.ref('rooms/$activeRoom/players').onValue,
-                      builder: (context, snapshot) {
-                        final raw = snapshot.data?.snapshot.value;
-                        final players = (raw is Map) ? Map<String, dynamic>.from(raw) : {widget.playerName: 0};
-                        return ListView(
-                          children: players.entries
-                              .map((e) => Card(
-                                    color: Colors.white12,
-                                    child: ListTile(
-                                      leading: const Icon(Icons.rocket_launch_rounded, color: Color(0xFF00F5D4)),
-                                      title: Text(e.key, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                      trailing: Text('${e.value}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFFFBE0B))),
-                                    ),
-                                  ))
-                              .toList(),
+                      stream: FirebaseDatabase.instance.ref('study_rooms/$activeRoom').onValue,
+                      builder: (_, snap) {
+                        if (!snap.hasData || snap.data!.snapshot.value == null) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+                        final raw = snap.data!.snapshot.value as Map;
+                        final players = raw.values.toList();
+                        return ListView.builder(
+                          itemCount: players.length,
+                          itemBuilder: (_, i) {
+                            final p = players[i] as Map;
+                            return Card(
+                              color: Colors.white10,
+                              child: ListTile(
+                                leading: const CircleAvatar(child: Text('🧠')),
+                                title: Text('${p['name'] ?? 'Player'}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                trailing: Text('${p['iq'] ?? 100} IQ', style: const TextStyle(color: Color(0xFF06D6A0), fontWeight: FontWeight.bold, fontSize: 18)),
+                                                         ),
+                            );
+                          },
                         );
                       },
-                    ),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => GameScreen(
-                            lang: widget.lang,
-                            playerName: widget.playerName,
-                            skin: widget.skin,
-                            roomCode: activeRoom,
-                          ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(t('solo'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00F5D4),
-                      foregroundColor: Colors.black,
-                      minimumSize: const Size(double.infinity, 56),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                     ),
                   ),
                 ],
@@ -951,132 +1094,31 @@ class _MultiplayerLobbyState extends State<MultiplayerLobby> {
   }
 }
 
-class GarageScreen extends StatefulWidget {
+class IQLeaderboardScreen extends StatelessWidget {
   final String lang;
-  const GarageScreen({super.key, required this.lang});
+  const IQLeaderboardScreen({super.key, required this.lang});
 
-  @override
-  State<GarageScreen> createState() => _GarageScreenState();
-}
-
-class _GarageScreenState extends State<GarageScreen> {
-  int totalStars = 0;
-  String selectedShip = 'rocket';
-  List<String> unlocked = ['rocket'];
-
-  String t(String key) => appStrings[widget.lang]?[key] ?? appStrings['en']![key]!;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-       final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      totalStars = prefs.getInt('totalStars') ?? 0;
-      selectedShip = prefs.getString('selectedShip') ?? 'rocket';
-      unlocked = prefs.getStringList('unlockedShips') ?? ['rocket'];
-    });
-  }
-
-  Future<void> _selectOrUnlock(ShipSkin skin) async {
-    final prefs = await SharedPreferences.getInstance();
-    if (unlocked.contains(skin.id)) {
-      await prefs.setString('selectedShip', skin.id);
-      setState(() => selectedShip = skin.id);
-    } else if (totalStars >= skin.cost) {
-      totalStars -= skin.cost;
-      unlocked.add(skin.id);
-      await prefs.setInt('totalStars', totalStars);
-      await prefs.setStringList('unlockedShips', unlocked);
-      await prefs.setString('selectedShip', skin.id);
-      setState(() => selectedShip = skin.id);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(t('garage')),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(child: Text('⭐ $totalStars', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFFFBE0B)))),
-          ),
-        ],
-      ),
-      body: GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 14, mainAxisSpacing: 14, childAspectRatio: 0.82),
-        itemCount: shipSkins.length,
-        itemBuilder: (context, i) {
-          final skin = shipSkins[i];
-          final isUnlocked = unlocked.contains(skin.id);
-          final isSelected = selectedShip == skin.id;
-          return Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white10,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: isSelected ? const Color(0xFF00F5D4) : Colors.white24, width: 2.5),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                SizedBox(
-                  width: 80,
-                  height: 80,
-                  child: CustomPaint(painter: ToyRocketPainter(colors: skin.colors, hasShield: isSelected, flameTick: 1)),
-                ),
-                Text(skin.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                ElevatedButton(
-                  onPressed: () => _selectOrUnlock(skin),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isSelected ? const Color(0xFF00F5D4) : (isUnlocked ? const Color(0xFF9B5DE5) : const Color(0xFFFFBE0B)),
-                    foregroundColor: isSelected || !isUnlocked ? Colors.black : Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  child: Text(isSelected ? t('equipped') : (isUnlocked ? t('select') : '⭐ ${skin.cost}')),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class LeaderboardScreen extends StatelessWidget {
-  final String lang;
-  const LeaderboardScreen({super.key, required this.lang});
-
-  String t(String key) => appStrings[lang]?[key] ?? appStrings['en']![key]!;
+  String t(String key) => worldStrings[lang]?[key] ?? worldStrings['en']![key]!;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(t('board')), backgroundColor: Colors.transparent, elevation: 0),
       body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance.collection('leaderboard').orderBy('score', descending: true).limit(20).snapshots(),
-        builder: (context, snapshot) {
+        stream: FirebaseFirestore.instance.collection('leaderboard').orderBy('score', descending: true).limit(30).snapshots(),
+        builder: (_, snapshot) {
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator(color: Color(0xFF00F5D4)));
+            return const Center(child: CircularProgressIndicator(color: Color(0xFF06D6A0)));
           }
           final docs = snapshot.data!.docs;
           if (docs.isEmpty) {
-            return const Center(child: Text('No scores yet. Play Solo to set a record!'));
+            return const Center(child: Text('Solve puzzles in any room to set your IQ record!'));
           }
           return ListView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: docs.length,
-            itemBuilder: (context, i) {
-              final data = docs[i].data() as Map<String, dynamic>;
+            itemBuilder: (_, i) {
+              final data = docs[i].data() as Map;
               return Card(
                 color: Colors.white10,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -1086,8 +1128,8 @@ class LeaderboardScreen extends StatelessWidget {
                     foregroundColor: i == 0 ? Colors.black : Colors.white,
                     child: Text('#${i + 1}', style: const TextStyle(fontWeight: FontWeight.w900)),
                   ),
-                  title: Text('${data['name'] ?? 'Cadet'}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                  trailing: Text('${data['score'] ?? 0}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF00F5D4))),
+                  title: Text('${data['name'] ?? 'Explorer'}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  trailing: Text('${data['score'] ?? 100} IQ', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF06D6A0))),
                 ),
               );
             },
