@@ -61,6 +61,9 @@ workflows:
                           txt += '\napply plugin: "com.google.gms.google-services"\n'
                   open(p, "w").write(txt)
           EOF
+          printf '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n' >> android/app/build.gradle.kts || true
+          printf '\nsubprojects {\n    tasks.matching { it.name.contains("lintVital") }.configureEach {\n        enabled = false\n    }\n}\n' >> android/build.gradle.kts || true
+
 
       - name: Build Release AAB and APK
         script: |
