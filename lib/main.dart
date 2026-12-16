@@ -1,4 +1,4 @@
- import 'dart:async';
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -96,12 +96,16 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   Future<void> _loadPrefs() async {
     final prefs = await SharedPreferences.getInstance();
+    final generatedName = prefs.getString('playerName') ?? 'Cadet_${Random().nextInt(900) + 100}';
+    if (!prefs.containsKey('playerName')) {
+      await prefs.setString('playerName', generatedName);
+    }
     setState(() {
       lang = prefs.getString('lang') ?? 'en';
       bestScore = prefs.getInt('bestScore') ?? 0;
       totalStars = prefs.getInt('totalStars') ?? 0;
       selectedShip = prefs.getString('selectedShip') ?? 'rocket';
-      playerName = prefs.getString('playerName') ?? 'Cadet_${Random().nextInt(900) + 100}';
+      playerName = generatedName;
     });
     try {
       if (FirebaseAuth.instance.currentUser == null) {
@@ -369,24 +373,25 @@ class _GameScreenState extends State<GameScreen> {
         }
 
         for (var it in items) {
-          it['y'] += 0.024 + (score / 45000);
-          if (magnetTicks > 0 && it['type'] == 'star' && it['y'] > 0.35) {
+          it['y'] = (it['y'] as double) + 0.024 + (score / 45000);
+          if (magnetTicks > 0 && it['type'] == 'star' && (it['y'] as double) > 0.35) {
             it['lane'] = playerLane;
           }
         }
 
         for (var p in particles) {
-          p['x'] += p['vx'];
-          p['y'] += p['vy'];
-          p['life'] -= 1;
+          p['x'] = (p['x'] as double) + (p['vx'] as double);
+          p['y'] = (p['y'] as double) + (p['vy'] as double);
+          p['life'] = (p['life'] as int) - 1;
         }
-        particles.removeWhere((p) => p['life'] <= 0);
+        particles.removeWhere((p) => (p['life'] as int) <= 0);
 
         items.removeWhere((it) {
-          if (it['y'] > 0.76 && it['y'] < 0.89 && it['lane'] == playerLane) {
+          final yPos = it['y'] as double;
+          if (yPos > 0.76 && yPos < 0.89 && it['lane'] == playerLane) {
             final px = laneCenterX(playerLane);
             final py = h * 0.82;
-            final type = it['type'];
+            final type = it['type'] as String;
             if (type == 'star') {
               HapticFeedback.selectionClick();
               starsEarned++;
@@ -419,10 +424,10 @@ class _GameScreenState extends State<GameScreen> {
               }
             }
           }
-          if (it['y'] > 1.05 && it['type'] == 'star') {
+          if (yPos > 1.05 && it['type'] == 'star') {
             combo = 1;
           }
-          return it['y'] > 1.1;
+          return yPos > 1.1;
         });
       });
 
@@ -460,7 +465,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.of(context).size.width;
-    final h = MediaQuery.of(context).size.height;
+       final h = MediaQuery.of(context).size.height;
     double laneX(int lane) => (w / 3) * lane + (w / 6) - 34;
 
     return GestureDetector(
@@ -474,54 +479,56 @@ class _GameScreenState extends State<GameScreen> {
           setState(() => playerLane++);
         }
       },
+      onTapUp: (details) {
+        if (isGameOver) return;
+        final tappedLane = (details.globalPosition.dx / (w / 3)).floor().clamp(0, 2);
+        if (tappedLane != playerLane) {
+          HapticFeedback.selectionClick();
+          setState(() => playerLane = tappedLane);
+        }
+      },
       child: Scaffold(
         body: Stack(
           children: [
-            const StarfieldBackdrop(speedFactor: 1.6),
+            const StarfieldBackdrop(speedFactor: 1.4),
             Row(
               children: List.generate(
                 3,
                 (i) => Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          (i == 1 ? const Color(0xFF9B5DE5) : const Color(0xFF00BBF9)).withOpacity(0.12),
-                        ],
+                      border: Border(
+                        right: i < 2 ? BorderSide(color: Colors.white.withOpacity(0.08), width: 1) : BorderSide.none,
                       ),
-                      border: const Border.symmetric(vertical: BorderSide(color: Colors.white12, width: 1.5)),
                     ),
                   ),
                 ),
               ),
             ),
             ...items.map((it) {
-              final type = it['type'];
+              final type = it['type'] as String;
               return Positioned(
-                left: laneX(it['lane']),
-                top: h * it['y'],
+                left: laneX(it['lane'] as int),
+                top: h * (it['y'] as double),
                 child: SizedBox(
                   width: 68,
                   height: 68,
                   child: type == 'planet'
-                      ? CustomPaint(painter: ToyPlanetPainter(style: it['planetStyle']))
+                      ? CustomPaint(painter: ToyPlanetPainter(style: it['planetStyle'] as int))
                       : _powerItemWidget(type),
                 ),
               );
             }),
             ...particles.map((p) => Positioned(
-                  left: p['x'],
-                  top: p['y'],
+                  left: p['x'] as double,
+                  top: p['y'] as double,
                   child: Container(
                     width: 9,
                     height: 9,
                     decoration: BoxDecoration(
-                      color: p['color'],
+                      color: p['color'] as Color,
                       shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: p['color'], blurRadius: 8)],
+                      boxShadow: [BoxShadow(color: p['color'] as Color, blurRadius: 8)],
                     ),
                   ),
                 )),
@@ -599,9 +606,9 @@ class _GameScreenState extends State<GameScreen> {
                       children: [
                         Text(t('over'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFFFFBE0B))),
                         const SizedBox(height: 16),
-                        Text('${t('score')}:$score', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+                        Text('${t('score')}: $score', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 6),
-                        Text('⭐ +$starsEarned${t('stars')}', style: const TextStyle(fontSize: 20, color: Color(0xFF00F5D4), fontWeight: FontWeight.bold)),
+                        Text('⭐ +$starsEarned ${t('stars')}', style: const TextStyle(fontSize: 20, color: Color(0xFF00F5D4), fontWeight: FontWeight.bold)),
                         const SizedBox(height: 24),
                         ElevatedButton.icon(
                           onPressed: _startGame,
@@ -695,4 +702,397 @@ class _SpaceBgPainter extends CustomPainter {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF1D1160), Color
+        colors: [Color(0xFF1D1160), Color(0xFF08051E)],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
+
+    final starPaint = Paint()..color = Colors.white70;
+    for (int i = 0; i < stars.length; i++) {
+      final s = stars[i];
+      final x = s.dx * size.width;
+      final y = ((s.dy + shift * (1 + (i % 3) * 0.4)) % 1.0) * size.height;
+      canvas.drawCircle(Offset(x, y), (i % 3) + 1.2, starPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpaceBgPainter oldDelegate) => true;
+}
+
+class ToyRocketPainter extends CustomPainter {
+  final List<Color> colors;
+  final bool hasShield;
+  final int flameTick;
+  ToyRocketPainter({required this.colors, required this.hasShield, required this.flameTick});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final flameLen = (flameTick % 2 == 0) ? h * 0.24 : h * 0.16;
+    final flamePaint = Paint()..color = const Color(0xFFFFBE0B);
+    final flamePath = Path()
+      ..moveTo(w * 0.38, h * 0.78)
+      ..lineTo(w * 0.5, h * 0.78 + flameLen)
+      ..lineTo(w * 0.62, h * 0.78)
+      ..close();
+    canvas.drawPath(flamePath, flamePaint);
+
+    final finPaint = Paint()..color = colors.last;
+    final leftFin = Path()
+      ..moveTo(w * 0.3, h * 0.55)
+      ..lineTo(w * 0.12, h * 0.78)
+      ..lineTo(w * 0.32, h * 0.74)
+      ..close();
+    final rightFin = Path()
+      ..moveTo(w * 0.7, h * 0.55)
+      ..lineTo(w * 0.88, h * 0.78)
+      ..lineTo(w * 0.68, h * 0.74)
+      ..close();
+    canvas.drawPath(leftFin, finPaint);
+    canvas.drawPath(rightFin, finPaint);
+
+    final bodyPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: colors,
+      ).createShader(Rect.fromLTWH(w * 0.28, h * 0.1, w * 0.44, h * 0.68));
+    final bodyPath = Path()
+      ..moveTo(w * 0.5, h * 0.08)
+      ..quadraticBezierTo(w * 0.74, h * 0.35, w * 0.68, h * 0.78)
+      ..lineTo(w * 0.32, h * 0.78)
+      ..quadraticBezierTo(w * 0.26, h * 0.35, w * 0.5, h * 0.08)
+      ..close();
+    canvas.drawPath(bodyPath, bodyPaint);
+
+    canvas.drawCircle(Offset(w * 0.5, h * 0.42), w * 0.12, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset(w * 0.5, h * 0.42), w * 0.08, Paint()..color = const Color(0xFF0B0726));
+
+    if (hasShield) {
+      final shieldPaint = Paint()
+        ..color = const Color(0xFF00F5D4).withOpacity(0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      canvas.drawCircle(Offset(w * 0.5, h * 0.48), w * 0.46, shieldPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant ToyRocketPainter oldDelegate) => true;
+}
+
+class ToyPlanetPainter extends CustomPainter {
+  final int style;
+  ToyPlanetPainter({required this.style});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width * 0.38;
+    final palettes = [
+      [const Color(0xFFFF5400), const Color(0xFF9B5DE5)],
+      [const Color(0xFFFF007F), const Color(0xFF3A0CA3)],
+      [const Color(0xFF4CC9F0), const Color(0xFF4361EE)],
+    ];
+    final cols = palettes[style % palettes.length];
+    final paint = Paint()
+      ..shader = RadialGradient(colors: cols).createShader(Rect.fromCircle(center: center, radius: radius));
+    canvas.drawCircle(center, radius, paint);
+
+    if (style % 2 == 0) {
+      final ringPaint = Paint()
+        ..color = Colors.white54
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      canvas.drawOval(Rect.fromCenter(center: center, width: size.width * 0.92, height: size.height * 0.28), ringPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant ToyPlanetPainter oldDelegate) => false;
+}
+
+class MultiplayerLobby extends StatefulWidget {
+  final String lang;
+  final String playerName;
+  final ShipSkin skin;
+  const MultiplayerLobby({super.key, required this.lang, required this.playerName, required this.skin});
+
+  @override
+  State<MultiplayerLobby> createState() => _MultiplayerLobbyState();
+}
+
+class _MultiplayerLobbyState extends State<MultiplayerLobby> {
+  final TextEditingController _codeCtrl = TextEditingController();
+  String? activeRoom;
+  String t(String key) => appStrings[widget.lang]?[key] ?? appStrings['en']![key]!;
+
+  void _createRoom() {
+    final code = (1000 + Random().nextInt(9000)).toString();
+    try {
+      FirebaseDatabase.instance.ref('rooms/$code/players/${widget.playerName}').set(0);
+    } catch (_) {}
+    setState(() => activeRoom = code);
+  }
+
+  void _joinRoom() {
+    final code = _codeCtrl.text.trim();
+    if (code.length < 4) return;
+    try {
+      FirebaseDatabase.instance.ref('rooms/$code/players/${widget.playerName}').set(0);
+    } catch (_) {}
+    setState(() => activeRoom = code);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('multi')), backgroundColor: Colors.transparent, elevation: 0),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: activeRoom == null
+            ? Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: _createRoom,
+                    icon: const Icon(Icons.add_circle_rounded),
+                    label: Text(t('create'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF00F5D4),
+                      foregroundColor: Colors.black,
+                      minimumSize: const Size(double.infinity, 56),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  TextField(
+                    controller: _codeCtrl,
+                    keyboardType: TextInputType.number,
+                    maxLength: 4,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 6),
+                    decoration: InputDecoration(
+                      hintText: t('code'),
+                      filled: true,
+                      fillColor: Colors.white12,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: _joinRoom,
+                    icon: const Icon(Icons.login_rounded),
+                    label: Text(t('join'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFF007F),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(double.infinity, 56),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    ),
+                  ),
+                ],
+              )
+            : Column(
+                children: [
+                  Text('${t('code')}: $activeRoom', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Color(0xFFFFBE0B))),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: StreamBuilder<DatabaseEvent>(
+                      stream: FirebaseDatabase.instance.ref('rooms/$activeRoom/players').onValue,
+                      builder: (context, snapshot) {
+                        final raw = snapshot.data?.snapshot.value;
+                        final players = (raw is Map) ? Map<String, dynamic>.from(raw) : {widget.playerName: 0};
+                        return ListView(
+                          children: players.entries
+                              .map((e) => Card(
+                                    color: Colors.white12,
+                                    child: ListTile(
+                                      leading: const Icon(Icons.rocket_launch_rounded, color: Color(0xFF00F5D4)),
+                                      title: Text(e.key, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                      trailing: Text('${e.value}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFFFBE0B))),
+                                    ),
+                                  ))
+                              .toList(),
+                        );
+                      },
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => GameScreen(
+                            lang: widget.lang,
+                            playerName: widget.playerName,
+                            skin: widget.skin,
+                            roomCode: activeRoom,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: Text(t('solo'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF00F5D4),
+                      foregroundColor: Colors.black,
+                      minimumSize: const Size(double.infinity, 56),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class GarageScreen extends StatefulWidget {
+  final String lang;
+  const GarageScreen({super.key, required this.lang});
+
+  @override
+  State<GarageScreen> createState() => _GarageScreenState();
+}
+
+class _GarageScreenState extends State<GarageScreen> {
+  int totalStars = 0;
+  String selectedShip = 'rocket';
+  List<String> unlocked = ['rocket'];
+
+  String t(String key) => appStrings[widget.lang]?[key] ?? appStrings['en']![key]!;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+       final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      totalStars = prefs.getInt('totalStars') ?? 0;
+      selectedShip = prefs.getString('selectedShip') ?? 'rocket';
+      unlocked = prefs.getStringList('unlockedShips') ?? ['rocket'];
+    });
+  }
+
+  Future<void> _selectOrUnlock(ShipSkin skin) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (unlocked.contains(skin.id)) {
+      await prefs.setString('selectedShip', skin.id);
+      setState(() => selectedShip = skin.id);
+    } else if (totalStars >= skin.cost) {
+      totalStars -= skin.cost;
+      unlocked.add(skin.id);
+      await prefs.setInt('totalStars', totalStars);
+      await prefs.setStringList('unlockedShips', unlocked);
+      await prefs.setString('selectedShip', skin.id);
+      setState(() => selectedShip = skin.id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t('garage')),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(child: Text('⭐ $totalStars', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFFFBE0B)))),
+          ),
+        ],
+      ),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 14, mainAxisSpacing: 14, childAspectRatio: 0.82),
+        itemCount: shipSkins.length,
+        itemBuilder: (context, i) {
+          final skin = shipSkins[i];
+          final isUnlocked = unlocked.contains(skin.id);
+          final isSelected = selectedShip == skin.id;
+          return Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white10,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: isSelected ? const Color(0xFF00F5D4) : Colors.white24, width: 2.5),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                SizedBox(
+                  width: 80,
+                  height: 80,
+                  child: CustomPaint(painter: ToyRocketPainter(colors: skin.colors, hasShield: isSelected, flameTick: 1)),
+                ),
+                Text(skin.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                ElevatedButton(
+                  onPressed: () => _selectOrUnlock(skin),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isSelected ? const Color(0xFF00F5D4) : (isUnlocked ? const Color(0xFF9B5DE5) : const Color(0xFFFFBE0B)),
+                    foregroundColor: isSelected || !isUnlocked ? Colors.black : Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  child: Text(isSelected ? t('equipped') : (isUnlocked ? t('select') : '⭐ ${skin.cost}')),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class LeaderboardScreen extends StatelessWidget {
+  final String lang;
+  const LeaderboardScreen({super.key, required this.lang});
+
+  String t(String key) => appStrings[lang]?[key] ?? appStrings['en']![key]!;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('board')), backgroundColor: Colors.transparent, elevation: 0),
+      body: StreamBuilder<QuerySnapshot>(
+        stream: FirebaseFirestore.instance.collection('leaderboard').orderBy('score', descending: true).limit(20).snapshots(),
+        builder: (context, snapshot) {
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator(color: Color(0xFF00F5D4)));
+          }
+          final docs = snapshot.data!.docs;
+          if (docs.isEmpty) {
+            return const Center(child: Text('No scores yet. Play Solo to set a record!'));
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: docs.length,
+            itemBuilder: (context, i) {
+              final data = docs[i].data() as Map<String, dynamic>;
+              return Card(
+                color: Colors.white10,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: i == 0 ? const Color(0xFFFFBE0B) : Colors.white24,
+                    foregroundColor: i == 0 ? Colors.black : Colors.white,
+                    child: Text('#${i + 1}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                  title: Text('${data['name'] ?? 'Cadet'}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  trailing: Text('${data['score'] ?? 0}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF00F5D4))),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
