@@ -303,8 +303,9 @@ class _GameScreenState extends State<GameScreen> {
   int tick = 0;
   Timer? gameTimer;
 
-  final List> items = [];
-  final List> particles = [];
+    final List <Map<String, dynamic>> items = [];
+  final List <Map<String, dynamic>> particles = [];
+  
   final Random rng = Random();
 
   String t(String key) => appStrings[widget.lang]?[key] ?? appStrings['en']![key]!;
